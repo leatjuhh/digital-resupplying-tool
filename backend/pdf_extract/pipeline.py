@@ -315,18 +315,20 @@ def find_header_row(rows: List[List[str]]) -> Optional[int]:
     Returns:
         Index of header row or None
     """
+    # Keyword-kop eerst over alle rijen: de paginakop "Lumitex B.V. 07/12/2026
+    # 10:02" valt soms uiteen in cellen 'L'/'07'/'02' die op maatlabels lijken
+    # en zou bij een gecombineerde scan vóór de echte kop worden gekozen.
     for idx, row in enumerate(rows):
         row_text = ' '.join([cell.lower() for cell in row if cell])
-        
-        # Look for header indicators
         if 'filiaal' in row_text and ('voorraad' in row_text or 'maat' in row_text):
             return idx
-        
-        # Also check if row contains size labels
+
+    # Fallback: rij met minstens 3 maatlabels
+    for idx, row in enumerate(rows):
         size_count = sum(1 for cell in row if is_size_label(cell))
-        if size_count >= 3:  # At least 3 sizes
+        if size_count >= 3:
             return idx
-    
+
     return None
 
 
