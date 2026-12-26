@@ -94,7 +94,8 @@ if params.enforce_bv_separation:
 ```
 
 **Configuratie**:
-- JSON bestand: `bv_mapping.json`
+- JSON bestand: `backend/bv_mapping.json`, ongeacht de map van waaruit de app start
+- Ontbreekt het bestand of is het ongeldig, dan start de backend niet (`BVConfigError`)
 - Via API instelbaar per winkel
 - Regel kan aan/uit gezet worden in settings
 
@@ -222,7 +223,7 @@ print(f"Gegenereerd: {len(proposals)} voorstellen")
 
 ### BV Mapping
 
-Bewerk `bv_mapping.json`:
+Bewerk `backend/bv_mapping.json` (en houd de kopie in de root gelijk):
 
 ```json
 {
