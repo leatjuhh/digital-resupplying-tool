@@ -10,6 +10,7 @@ import os
 # Importeer de routers voor verschillende endpoints
 import db_models  # noqa: F401 - nodig zodat SQLAlchemy alle modellen kent
 from database import Base, engine, ensure_runtime_schema
+from redistribution.bv_config import get_bv_config
 from routers import (
     algorithm_import,
     articles,
@@ -43,6 +44,10 @@ app = FastAPI(
     description="Backend API for the Digital Resupplying Tool",
     version="1.0.0"
 )
+
+# Stop direct bij een ontbrekende of ongeldige BV-configuratie. Tijdens ingest zou
+# de fout alleen in het parse-log belanden en bleef de batch zonder voorstellen.
+get_bv_config()
 
 # Zorg dat nieuwe tabellen en lichte schema-aanpassingen beschikbaar zijn op bestaande lokale DB's.
 Base.metadata.create_all(bind=engine)

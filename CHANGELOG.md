@@ -7,6 +7,15 @@ en dit project volgt [Semantic Versioning](https://semver.org/lang/nl/).
 
 ## [Unreleased]
 
+### Fixed - B.V.-grens kon stil wegvallen (2026-12-26)
+
+- `bv_mapping.json` werd gezocht in de map van waaruit de app startte. Ontbrak het
+  daar, dan schreef `bv_config.py` een voorbeeldconfiguratie en verviel de
+  cross-BV-blokkade zonder foutmelding.
+- **Fix:** de backend leest altijd `backend/bv_mapping.json` en stopt bij het
+  opstarten met `BVConfigError` als het bestand ontbreekt of ongeldig is.
+- **Compenserende controle:** `backend/test_bv_config_loading.py`.
+
 ### Fixed - DATA-INTEGRITEIT: verweesde winkel-assignments opgeruimd (2026-08-13)
 
 Gevonden via code-review op PR #9; het is een pre-bestaande bug, geen regressie.

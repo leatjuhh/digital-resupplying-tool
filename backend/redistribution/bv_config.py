@@ -5,7 +5,14 @@ Beheert de mapping tussen winkels en BV's voor cross-BV blokkering
 
 from typing import Dict, Optional, Set
 import json
-import os
+from pathlib import Path
+
+# Vast pad naast de backend-code, zodat de map van waaruit de app start niet uitmaakt.
+DEFAULT_CONFIG_PATH = Path(__file__).resolve().parents[1] / "bv_mapping.json"
+
+
+class BVConfigError(RuntimeError):
+    """De BV-configuratie ontbreekt of is ongeldig."""
 
 
 class BVConfig:
@@ -21,42 +28,45 @@ class BVConfig:
         Initialiseer BV configuratie
         
         Args:
-            config_file: Pad naar configuratie bestand (optioneel)
+            config_file: Pad naar configuratie bestand (standaard backend/bv_mapping.json)
         """
-        self.config_file = config_file or "bv_mapping.json"
+        self.config_file = config_file or str(DEFAULT_CONFIG_PATH)
         self.store_to_bv: Dict[str, str] = {}
         self.bv_to_stores: Dict[str, Set[str]] = {}
         
-        # Probeer configuratie te laden
         self.load_config()
     
-    def load_config(self) -> bool:
+    def load_config(self) -> None:
         """
         Laad BV configuratie uit bestand
-        
-        Returns:
-            True als succesvol geladen, False anders
+
+        Raises:
+            BVConfigError: bestand ontbreekt, is onleesbaar of bevat geen geldige
+                mapping. Er is bewust geen fallback: winkels zonder BV mogen
+                onderling uitwisselen, dus een lege of onjuiste mapping schakelt
+                de cross-BV-blokkade ongemerkt uit.
         """
-        if not os.path.exists(self.config_file):
-            # Maak default configuratie
-            self._create_default_config()
-            return False
-        
         try:
             with open(self.config_file, 'r', encoding='utf-8') as f:
                 data = json.load(f)
-            
-            self.store_to_bv = data.get('store_to_bv', {})
-            
-            # Build reverse mapping
-            self._build_reverse_mapping()
-            
-            return True
-        except Exception as e:
-            print(f"Fout bij laden BV configuratie: {e}")
-            self._create_default_config()
-            return False
-    
+        except (OSError, ValueError) as exc:
+            raise BVConfigError(
+                f"BV-configuratie {self.config_file} is niet leesbaar: {exc}"
+            ) from exc
+
+        mapping = data.get('store_to_bv') if isinstance(data, dict) else None
+        if (
+            not isinstance(mapping, dict)
+            or not mapping
+            or not all(isinstance(bv, str) and bv.strip() for bv in mapping.values())
+        ):
+            raise BVConfigError(
+                f"BV-configuratie {self.config_file} bevat geen geldige 'store_to_bv'-mapping"
+            )
+
+        self.store_to_bv = mapping
+        self._build_reverse_mapping()
+
     def save_config(self) -> bool:
         """
         Sla BV configuratie op naar bestand
@@ -77,26 +87,6 @@ class BVConfig:
         except Exception as e:
             print(f"Fout bij opslaan BV configuratie: {e}")
             return False
-    
-    def _create_default_config(self):
-        """Maak default BV configuratie"""
-        # Default mapping (kan later worden aangepast via UI)
-        self.store_to_bv = {
-            # Lumitex B.V. winkels (voorbeeld)
-            'AMS': 'Lumitex B.V.',
-            'ROT': 'Lumitex B.V.',
-            'UTR': 'Lumitex B.V.',
-            'DEN': 'Lumitex B.V.',
-            
-            # MC Company Partners B.V. winkels (voorbeeld)
-            'EIN': 'MC Company Partners B.V.',
-            'GRO': 'MC Company Partners B.V.',
-            'MAA': 'MC Company Partners B.V.',
-            'BRE': 'MC Company Partners B.V.',
-        }
-        
-        self._build_reverse_mapping()
-        self.save_config()
     
     def _build_reverse_mapping(self):
         """Bouw reverse mapping: BV -> winkels"""

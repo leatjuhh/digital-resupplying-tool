@@ -59,6 +59,7 @@ jobs:
           pytest -q \
             test_bundle_planner.py \
             test_algorithm_config_injection.py \
+            test_bv_config_loading.py \
             test_artikel_voorraad_constraint.py \
             test_proposal_review_audit.py \
             test_assignment_sync_cleanup.py \
