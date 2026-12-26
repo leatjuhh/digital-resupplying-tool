@@ -84,7 +84,7 @@ Filiaalnummers zijn GEEN stabiele identiteit — MC Company heeft ze eerder gewi
 - `bv_mapping.json` (root + `backend/`, identieke inhoud — beide bijwerken) — filiaal → B.V.-toewijzing.
 - `frontend/lib/stores.ts` — `STORE_LIST` voor de batch-invoer-UI.
 
-Een batch bewaart zijn eigen `filiaal_code`/`filiaal_naam`-snapshot (geen centrale stores-tabel); bij herberekening van een oude batch geeft `as_of=batch.created_at.date()` automatisch de destijds geldige configuratie. Voeg bij een volgende filiaalwissel een nieuwe pre-migratie-set toe in plaats van de oude te overschrijven, zodat historische batches correct herberekend kunnen worden.
+Een batch bewaart zijn eigen `filiaal_code`/`filiaal_naam`-snapshot (geen centrale stores-tabel); de afdrukdatum uit de PDF-kop (`pdf_metadata["Afdrukdatum"]`) bepaalt als `as_of` welke configuratie geldt, ook als een oude PDF pas later wordt geüpload. Alleen zonder afdrukdatum geldt `batch.created_at`. Voeg bij een volgende filiaalwissel een nieuwe pre-migratie-set toe in plaats van de oude te overschrijven, zodat historische batches correct herberekend kunnen worden.
 
 ## Werkwijze voor toekomstige prompts
 

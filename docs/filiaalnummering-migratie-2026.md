@@ -29,7 +29,8 @@ Omdat niet zeker is of een batch van vóór 5 november 2026 ooit opnieuw door he
 
 - `backend/redistribution/store_config.py` — `NON_REDISTRIBUTION_STORES` (geldig vanaf `MIGRATION_DATE = 2026-11-05`) en `NON_REDISTRIBUTION_STORES_PRE_MIGRATION` (geldig vóór die datum). `is_redistribution_candidate(store_code, as_of=...)` kiest de juiste set op basis van `as_of` (standaard: vandaag).
 - `backend/redistribution/store_profiles.py` — zelfde patroon met `_DEFAULT_PROFILES`/`_PRE_MIGRATION_PROFILES`.
-- `backend/redistribution/data_loading.py` — geeft `batch.created_at.date()` door aan beide functies, zodat nieuwe batches automatisch de nieuwe configuratie gebruiken en een eventuele herberekening van een oude batch automatisch de destijds geldige configuratie gebruikt.
+- `backend/redistribution/data_loading.py` — geeft per artikel de afdrukdatum uit de PDF-kop door aan beide functies (sinds 2026-12-26; daarvoor `batch.created_at`). Een PDF van vóór de wissel houdt zo de oude betekenis, ook als die later wordt geüpload. Zonder afdrukdatum geldt de batchdatum en komt er een waarschuwing in het batchlog.
+- `bv_mapping.json` — bevat naast 14/15 ook de vervallen codes 31/38, zodat de B.V.-grens ook voor oude PDF's geldt.
 
 Dit bouwt voort op het bestaande dependency-injection-patroon (`profiles`/`bv_config` als optionele parameters) en is een niet-brekende toevoeging: geen bestaande aanroep hoeft te wijzigen om het oude gedrag te behouden.
 

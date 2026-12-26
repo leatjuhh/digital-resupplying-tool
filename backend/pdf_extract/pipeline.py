@@ -5,6 +5,7 @@ Converts voorraad PDF reports to structured data
 import pdfplumber
 import re
 import logging
+from datetime import date
 from typing import Dict, List, Optional, Any
 from dataclasses import dataclass, field
 
@@ -31,6 +32,9 @@ from .text_parser import parse_from_text_lines
 # Logging: centrale configuratie staat in main.py (PR-019); hier alleen een
 # module-logger ophalen.
 logger = logging.getLogger(__name__)
+
+# Paginakop van het EasyPOS-rapport, bv. "Lumitex B.V. 13/04/2026 09:29 Blad 1".
+PRINT_DATE_PATTERN = re.compile(r'\b(\d{1,2})/(\d{1,2})/(\d{4})\s+\d{1,2}:\d{2}\s+Blad\b')
 
 
 @dataclass
@@ -145,11 +149,28 @@ def extract_metadata(page) -> Dict[str, str]:
                         # Normalize the value
                         normalized_value = normalize_metadata_value(key, value)
                         meta[key] = normalized_value
-        
+
+        print_date = extract_print_date(lines[:20])
+        if print_date:
+            meta["Afdrukdatum"] = print_date.isoformat()
+
     except Exception as e:
         logger.warning(f"[METADATA_ERROR] Failed to extract metadata: {e}")
     
     return meta
+
+
+def extract_print_date(lines: List[str]) -> Optional[date]:
+    """Afdrukdatum uit de paginakop; None als die ontbreekt of ongeldig is."""
+    for line in lines:
+        match = PRINT_DATE_PATTERN.search(line)
+        if match:
+            day, month, year = map(int, match.groups())
+            try:
+                return date(year, month, day)
+            except ValueError:
+                return None
+    return None
 
 
 def extract_table_from_page(page, page_num: int) -> List[List[str]]:

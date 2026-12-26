@@ -17,10 +17,9 @@ Filiaalwissel 5 november 2026 (MC Company): filiaalnummers 31 (Tilburg) en
 vóór de wissel in gebruik door Outlet Weert/Sittard (nu 42/43). Zie
 docs/filiaalnummering-migratie-2026.md. Omdat batches hun eigen
 filiaal_code/filiaal_naam-snapshot bewaren (geen centrale stores-tabel),
-gebruikt `is_redistribution_candidate` de datum van de batch om te bepalen
-welke set van toepassing is — nieuwe batches krijgen automatisch de huidige
-set; een eventuele herberekening van een batch van vóór de wissel gebruikt
-de toen geldige set.
+gebruikt `is_redistribution_candidate` de afdrukdatum van de PDF om te bepalen
+welke set van toepassing is; alleen zonder afdrukdatum geldt de batchdatum. Een
+PDF van vóór de wissel houdt zo de toen geldige set, ook bij een latere upload.
 """
 
 from datetime import date
@@ -51,6 +50,7 @@ NON_REDISTRIBUTION_STORES_PRE_MIGRATION: frozenset[str] = frozenset({
     "14",  # OL Weert      — outlet (nu 42; nu Tilburg regulier)
     "15",  # OL Sittard    — outlet (nu 43; nu Tegelen regulier)
     "16",  # OL Roermon    — outlet (nu 44)
+    "17",  # OL Tilburg    — outlet (nu 45)
     "27",  # Klachten      — klachtenafhandeling / retourverwerking (nu 98)
     "35",  # Etten-Leur    — gesloten filiaal
     "39",  # OL Blerick    — outlet
@@ -62,8 +62,7 @@ def is_redistribution_candidate(store_code: str, as_of: date | None = None) -> b
     """Geeft True als dit filiaal kan deelnemen aan herverdeling.
 
     `as_of` is de datum waarop dit filiaalnummer geldig was/is (doorgaans de
-    batchdatum). Standaard (None) wordt vandaag gebruikt, wat voor nieuwe
-    batches altijd de juiste (nieuwe) set oplevert.
+    afdrukdatum van de PDF). Standaard (None) wordt vandaag gebruikt.
     """
     reference_date = as_of if as_of is not None else date.today()
     stores = (

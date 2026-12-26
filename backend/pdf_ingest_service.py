@@ -277,6 +277,20 @@ def run_batch_ingest(
                 })
                 continue
 
+            if not parsed.meta.get("Afdrukdatum"):
+                message = (
+                    "Geen afdrukdatum gevonden; filiaalnummers worden gelezen "
+                    "volgens de uploaddatum"
+                )
+                logger.warning(f"[PRINT_DATE] {file.filename}: {message}")
+                db.add(PDFParseLog(
+                    batch_id=batch_id,
+                    phase="HEADER_PARSE",
+                    level="WARNING",
+                    message=f"{file.filename}: {message}",
+                    extra_data={"filename": file.filename},
+                ))
+
             artikel_count = save_parsed_records(db, batch_id, parsed, file.filename)
 
             success_count += 1
