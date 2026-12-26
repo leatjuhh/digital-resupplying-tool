@@ -79,7 +79,8 @@ Thumbs.db
 .dev-processes.json
 
 # Claude Code local config
-.claude/
+.claude/*
+!.claude/skills/
 
 # Debug / seed scripts
 backend/_check.py

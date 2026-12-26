@@ -72,6 +72,7 @@ Lees `docs/PROJECT_CONTEXT_INDEX.md` alleen als routekaart naar aanvullende of h
 - Backend tests: `cd backend` + `<venv>\Scripts\python.exe -m pytest <testbestand> -v` (pytest staat nog niet in `requirements.txt` — bekend hiaat, zie audit)
 - Frontend build/lint: `cd frontend && npm run build` / `npm run lint` (ESLint-config ontbreekt nog en `next.config.mjs` negeert TS-fouten — bekende hiaten, zie audit; verzwijg dit niet)
 - Typecheck frontend: `cd frontend && npx tsc --noEmit`
+- Kernflow-verificatie (PDF -> voorstel -> opdracht, geïsoleerde database): `backend\venv\Scripts\python.exe .claude\skills\verify\scripts\verify_kernflow.py`; zie `.claude/skills/verify/SKILL.md`
 - E2E smoke: `npm run browser:smoke` (vereist draaiende app + geseede database)
 
 ## Filiaalconfiguratie
