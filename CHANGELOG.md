@@ -7,6 +7,16 @@ en dit project volgt [Semantic Versioning](https://semver.org/lang/nl/).
 
 ## [Unreleased]
 
+### Fixed - Oude PDF's kregen de nieuwe filiaalbetekenis (2026-12-26)
+
+- De uploaddatum bepaalde wat een filiaalnummer betekent. In een PDF van vóór
+  5 november 2026 telden de outlets 14 en 15 daardoor mee als Tilburg en Tegelen.
+- **Fix:** de afdrukdatum uit de PDF-kop is leidend, per artikel. Ontbreekt die,
+  dan geldt de uploaddatum en komt er een waarschuwing in het batchlog.
+- De oude winkelcodes 31 en 38 vallen weer onder Lumitex B.V. en de oude outlet
+  17 is uitgesloten; anders waren verplaatsingen van en naar die codes mogelijk.
+- **Compenserende controle:** `backend/test_pdf_date_store_meaning.py`.
+
 ### Fixed - B.V.-grens kon stil wegvallen (2026-12-26)
 
 - `bv_mapping.json` werd gezocht in de map van waaruit de app startte. Ontbrak het

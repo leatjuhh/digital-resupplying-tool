@@ -7,7 +7,7 @@ worden via dependency injection meegegeven (Fase 3.3).
 import logging
 from collections import defaultdict
 from datetime import date
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 from sqlalchemy.orm import Session
 
@@ -34,21 +34,37 @@ def _get_batch_date(db: Session, batch_id: int) -> Optional[date]:
     return batch.created_at.date()
 
 
+def _get_store_date(pdf_metadata: Any, batch_date: Optional[date]) -> Optional[date]:
+    """Datum die bepaalt wat een filiaalnummer betekent.
+
+    Dat is de afdrukdatum van de PDF, want een oude PDF kan ook na een
+    filiaalwissel worden geüpload. Records zonder afdrukdatum gebruiken de
+    batchdatum.
+    """
+    raw = pdf_metadata.get("Afdrukdatum") if isinstance(pdf_metadata, dict) else None
+    try:
+        return date.fromisoformat(raw) if raw else batch_date
+    except (TypeError, ValueError):
+        return batch_date
+
+
 def calculate_batch_store_totals(db: Session, batch_id: int) -> Dict[str, int]:
     """Berekent totaalvoorraad per filiaal over alle artikelen in een batch."""
-    from sqlalchemy import func as sa_func
     batch_date = _get_batch_date(db, batch_id)
     rows = (
-        db.query(ArtikelVoorraad.filiaal_code, sa_func.sum(ArtikelVoorraad.voorraad))
+        db.query(
+            ArtikelVoorraad.filiaal_code,
+            ArtikelVoorraad.voorraad,
+            ArtikelVoorraad.pdf_metadata,
+        )
         .filter(ArtikelVoorraad.batch_id == batch_id)
-        .group_by(ArtikelVoorraad.filiaal_code)
         .all()
     )
-    return {
-        code: int(total or 0)
-        for code, total in rows
-        if is_redistribution_candidate(code, as_of=batch_date)
-    }
+    totals: Dict[str, int] = defaultdict(int)
+    for code, voorraad, pdf_metadata in rows:
+        if is_redistribution_candidate(code, as_of=_get_store_date(pdf_metadata, batch_date)):
+            totals[code] += int(voorraad or 0)
+    return dict(totals)
 
 
 def detect_size_type(sizes: List[str]) -> SizeType:
@@ -110,7 +126,7 @@ def load_article_data(
     )
 
     bv_config = bv_config if bv_config is not None else get_bv_config()
-    batch_date = _get_batch_date(db, batch_id)
+    store_date = _get_store_date(records[0].pdf_metadata, _get_batch_date(db, batch_id))
 
     stores_data: Dict[str, Dict] = defaultdict(lambda: {
         'inventory': {},
@@ -126,7 +142,7 @@ def load_article_data(
         # de typechecker Column[str], op runtime een gewone str).
         store_code = str(record.filiaal_code)
 
-        if not is_redistribution_candidate(store_code, as_of=batch_date):
+        if not is_redistribution_candidate(store_code, as_of=store_date):
             continue
 
         size = str(record.maat)
@@ -157,7 +173,7 @@ def load_article_data(
         store_total = (
             store_total_inventory.get(store_code, 0) if store_total_inventory else 0
         )
-        profile = get_store_profile(store_code, store_profiles, as_of=batch_date)
+        profile = get_store_profile(store_code, store_profiles, as_of=store_date)
         max_capacity = profile.max_capacity if profile else 0
         store_inv.calculate_metrics(
             batch_total=batch_total,
